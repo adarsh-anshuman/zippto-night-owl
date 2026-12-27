@@ -6,7 +6,7 @@ India AI Open, Round 2, Data Analyst (Gen AI).
 Bengaluru, and trial fewer night stores in the other three cities.
 
 - Report and CFO memo: [report/zippto_night_owl_report.pdf](report/zippto_night_owl_report.pdf)
-- Live dashboard: (add your Streamlit link)
+- Live dashboard: (https://zippto-night-owl-adarsh.streamlit.app)
 
 ## Layout
 | Path | What it does |
