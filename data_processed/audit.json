@@ -1,0 +1,17 @@
+{
+  "raw_rows": 340249,
+  "city_spellings": 13,
+  "non_canonical_city_rows": 102359,
+  "utc_rows": 102224,
+  "utc_night_flag_changed": 17710,
+  "duplicates_removed": 3702,
+  "rows_after_dedup": 336547,
+  "test_rows_raw": 917,
+  "test_rows_removed": 900,
+  "rows_after_test": 335647,
+  "refund_rows": 10005,
+  "unmatched_refunds": 0,
+  "cancelled_rows": 8661,
+  "delivered_orders": 316981,
+  "delivered_missing_minutes": 0
+}

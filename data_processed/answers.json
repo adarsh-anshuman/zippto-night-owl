@@ -1,0 +1,150 @@
+{
+  "Q1": {
+    "sql": "SELECT count(*) AS delivered_orders FROM orders;",
+    "rows": [
+      {
+        "delivered_orders": 316981
+      }
+    ]
+  },
+  "Q2": {
+    "sql": "SELECT city, round(sum(net_gmv), 2) AS net_gmv,\n       rank() OVER (ORDER BY sum(net_gmv) DESC) AS city_rank\nFROM orders WHERE since_launch GROUP BY city ORDER BY city_rank;",
+    "rows": [
+      {
+        "city": "Bengaluru",
+        "net_gmv": 32123771.74,
+        "city_rank": 1
+      },
+      {
+        "city": "Mumbai",
+        "net_gmv": 29164027.49,
+        "city_rank": 2
+      },
+      {
+        "city": "Gurugram",
+        "net_gmv": 17017372.66,
+        "city_rank": 3
+      },
+      {
+        "city": "Hyderabad",
+        "net_gmv": 16815852.52,
+        "city_rank": 4
+      }
+    ]
+  },
+  "Q3": {
+    "sql": "SELECT round(100.0 * avg(CAST(is_night AS INTEGER)), 2) AS night_share_pct FROM orders WHERE since_launch;",
+    "rows": [
+      {
+        "night_share_pct": 16.89
+      }
+    ]
+  },
+  "Q4": {
+    "sql": "SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period, round(avg(gmv), 2) AS aov\nFROM orders WHERE since_launch GROUP BY 1 ORDER BY 1 DESC;",
+    "rows": [
+      {
+        "period": "night",
+        "aov": 475.08
+      },
+      {
+        "period": "day",
+        "aov": 575.3
+      }
+    ]
+  },
+  "Q5": {
+    "sql": "SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period, round(100.0 * avg(on_time), 2) AS on_time_pct\nFROM orders WHERE since_launch GROUP BY 1 ORDER BY 1 DESC;",
+    "rows": [
+      {
+        "period": "night",
+        "on_time_pct": 80.31
+      },
+      {
+        "period": "day",
+        "on_time_pct": 66.58
+      }
+    ]
+  },
+  "Q6": {
+    "sql": "WITH totals AS (\n    SELECT is_night, count(*) AS n, sum(net_revenue - rider_cost - packaging_cost) AS cm_before_store\n    FROM orders WHERE since_launch GROUP BY 1\n)\nSELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period,\n    round((cm_before_store - CASE WHEN is_night THEN (SELECT sum(cost) FROM store_week_cost) ELSE 0 END) / n, 2) AS cm_per_order\nFROM totals ORDER BY 1 DESC;",
+    "rows": [
+      {
+        "period": "night",
+        "cm_per_order": -21.52
+      },
+      {
+        "period": "day",
+        "cm_per_order": 97.17
+      }
+    ]
+  },
+  "Q7": {
+    "sql": "WITH night AS (\n    SELECT city, count(*) AS n, sum(net_revenue - rider_cost - packaging_cost) AS cm\n    FROM orders WHERE since_launch AND is_night GROUP BY 1\n), store_cost AS (\n    SELECT s.city, sum(c.cost) AS cost FROM store_week_cost c JOIN stores s USING (store_id) GROUP BY 1\n)\nSELECT city, round((cm - cost) / n, 2) AS night_cm_per_order\nFROM night JOIN store_cost USING (city) ORDER BY night_cm_per_order;",
+    "rows": [
+      {
+        "city": "Hyderabad",
+        "night_cm_per_order": -52.14
+      },
+      {
+        "city": "Gurugram",
+        "night_cm_per_order": -50.65
+      },
+      {
+        "city": "Mumbai",
+        "night_cm_per_order": -9.41
+      },
+      {
+        "city": "Bengaluru",
+        "night_cm_per_order": -1.77
+      }
+    ]
+  },
+  "Q8": {
+    "sql": "WITH c AS (\n    SELECT customer_id, count(*) AS n FROM orders WHERE since_launch AND is_night GROUP BY 1\n)\nSELECT round(100.0 * count(*) FILTER (WHERE n >= 2) / count(*), 2) AS night_repeat_pct FROM c;",
+    "rows": [
+      {
+        "night_repeat_pct": 85.72
+      }
+    ]
+  },
+  "Q9": {
+    "sql": "SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period,\n       round(100.0 * sum(refund_gmv) / sum(gmv), 2) AS refund_rate_pct\nFROM orders WHERE since_launch GROUP BY 1 ORDER BY 1 DESC;",
+    "rows": [
+      {
+        "period": "night",
+        "refund_rate_pct": 2.72
+      },
+      {
+        "period": "day",
+        "refund_rate_pct": 1.81
+      }
+    ]
+  },
+  "Q10": {
+    "sql": "SELECT (SELECT count(*) FROM normalised) - (SELECT count(*) FROM deduped) AS duplicate_rows_removed;",
+    "rows": [
+      {
+        "duplicate_rows_removed": 3702
+      }
+    ]
+  },
+  "Q11": {
+    "sql": "SELECT count(*) AS raw_utc_rows FROM raw WHERE created_at LIKE '%Z';",
+    "rows": [
+      {
+        "raw_utc_rows": 102224
+      }
+    ]
+  },
+  "Q12": {
+    "sql": "WITH users AS (\n    SELECT experiment_group, count(*) AS assigned FROM experiment GROUP BY 1\n), night AS (\n    SELECT experiment_group, count(*) AS orders FROM orders WHERE since_launch AND is_night GROUP BY 1\n), rate AS (\n    SELECT experiment_group, orders * 1.0 / assigned AS per_user FROM users JOIN night USING (experiment_group)\n)\nSELECT round(f.per_user, 4) AS free_delivery, round(c.per_user, 4) AS control,\n       round(100 * (f.per_user / c.per_user - 1), 2) AS lift_pct\nFROM rate f, rate c WHERE f.experiment_group = 'free_delivery' AND c.experiment_group = 'control';",
+    "rows": [
+      {
+        "free_delivery": 0.7467,
+        "control": 0.6501,
+        "lift_pct": 14.85
+      }
+    ]
+  }
+}
